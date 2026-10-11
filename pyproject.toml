@@ -73,6 +73,7 @@ warn_unused_configs = true
 warn_unreachable = true
 
 [tool.h2h.version]
+dedicated-release-commit = true
 development-paths = [
     ".claude/**",
     ".Codex/**",
