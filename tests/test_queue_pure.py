@@ -1,11 +1,10 @@
 import pytest
 
 from h2hdb_downloader._queue import (
-    ManualDownloadRequest,
-    parse_todownload_csv_rows,
     random_wocount_max,
     should_attempt_download,
 )
+from h2hdb_downloader._requests import ManualDownloadRequest, parse_todownload_csv_rows
 
 
 def test_parse_todownload_csv_rows_blank_gid_is_derived_from_url() -> None:

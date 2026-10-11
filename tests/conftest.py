@@ -491,11 +491,11 @@ def fake_driver(fake_store: FakeDBStore) -> FakeDriver:
 def queue_factory(
     fake_facade: FakeFacade, tmp_path: Path
 ) -> Callable[..., GalleryQueue]:
-    def make(csv_path: str | Path | None = None) -> GalleryQueue:
-        path = csv_path or tmp_path / "todownload_gids.csv"
+    def make(csv_inbox: str | Path | None = None) -> GalleryQueue:
+        path = csv_inbox or tmp_path / "download-inbox"
         return GalleryQueue(
             facade=cast(VNextDownloadQueueFacade, fake_facade),
-            csv_path=path,
+            csv_inbox=path,
         )
 
     return make
@@ -519,7 +519,7 @@ def downloader_factory(
         return Downloader(
             fake_driver,
             facade=cast(VNextDownloadQueueFacade, fake_facade),
-            csv_path=tmp_path / "todownload_gids.csv",
+            csv_inbox=tmp_path / "download-inbox",
             wait4client=wait4client,
             retry2download=retry2download,
             turn_poll_seconds=turn_poll_seconds,

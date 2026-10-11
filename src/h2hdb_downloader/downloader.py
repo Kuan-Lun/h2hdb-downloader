@@ -149,8 +149,8 @@ class Downloader:
     removed/redirected, so an interrupted or failed attempt remains resumable.
     ``facade`` is an initialized, schema-compatible h2hdb public facade; its
     configuration and migrations remain the calling application's concern.
-    ``csv_path`` is optional: it only enables the manual "queue a gid/url by
-    editing a CSV file" feature — leave it as ``None`` if you don't need that.
+    ``csv_inbox`` enables immutable batches published by
+    ``publish_download_requests``; leave it as ``None`` to disable manual input.
 
     ``driver`` is taken un-entered; ``Downloader`` is itself an async context
     manager that opens and closes the browser session for you::
@@ -166,7 +166,7 @@ class Downloader:
         self,
         driver: GalleryDriver,
         facade: VNextDownloadQueueFacade,
-        csv_path: str | os.PathLike[str] | None = None,
+        csv_inbox: str | os.PathLike[str] | None = None,
         *,
         wait4client: int,
         retry2download: int,
@@ -207,7 +207,7 @@ class Downloader:
         self.turn_lease_seconds = turn_lease_seconds
         self.turn_heartbeat_seconds = turn_heartbeat_seconds
         self.download_submissions_per_ingest = download_submissions_per_ingest
-        self._queue = GalleryQueue(facade=facade, csv_path=csv_path)
+        self._queue = GalleryQueue(facade=facade, csv_inbox=csv_inbox)
 
     async def __aenter__(self) -> Downloader:
         await self.driver.__aenter__()

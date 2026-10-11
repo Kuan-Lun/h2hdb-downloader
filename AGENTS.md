@@ -284,8 +284,8 @@
 
 `h2hdb-downloader` 是 injected Python library，發佈與 import 名稱分別為
 `h2hdb-downloader` 與 `h2hdb_downloader`。它沒有 standalone CLI。公開
-exports 是 `Downloader`、`TagCascadePolicy` 與
-`DownloadTurnLostError`。
+exports 是 `Downloader`、`TagCascadePolicy`、`DownloadTurnLostError` 與
+`publish_download_requests`。
 
 ### Core and side-effect boundary
 
@@ -297,6 +297,9 @@ exports 是 `Downloader`、`TagCascadePolicy` 與
 - 只有 `_claim_download_turn()` 與 `_wait_for_gallery_ingest()` 是
   `DownloadIngestUnavailableError` liveness retry boundary。heartbeat、
   handoff、finish、queue mutation、browser work 與其他例外不得套用此 retry。
+- CSV producer 必須使用 `publish_download_requests` 發布完整且已關閉的 immutable
+  batch；consumer 只匯入已發布批次。不得恢復可持續追加的單一 CSV 或以
+  stat／mtime 穩定猜測 writer 已停止；一次性舊 CSV 轉換須明確停止 writers。
 - blank-GID CSV row 由 downloader 使用 `GalleryURLParser` 從 URL 解析成
   normalized positive GID；不得把 URL parsing 推給 core facade。
 
@@ -338,5 +341,5 @@ exports 是 `Downloader`、`TagCascadePolicy` 與
 - queue token、heartbeat、handoff、replay、cancellation、confirmed-missing、
   snapshot cursor 與 at-least-once boundary 變更都必須有 regression tests。
 - 非純文件變更的 `scripts/check-full.sh` 執行完整離線 pytest、sdist/wheel build，
-  以及從 installed wheel 驗證三個公開 exports 與其 active runtime dependency metadata
+  以及從 installed wheel 驗證公開 exports 與其 active runtime dependency metadata
   是否符合實際安裝版本；不得僅依賴 `--no-deps` 安裝後 import 成功。

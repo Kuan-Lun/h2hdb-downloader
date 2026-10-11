@@ -70,27 +70,41 @@ $env:USE_TOR = '0'
 
 ## 第一次執行：下載 CSV 中的圖庫
 
-### 1. 準備清單
+### 1. 發布下載批次
 
-建立 UTF-8 編碼的 `todownload_gids.csv`，將範例 GID 與網址換成要下載的圖庫：
+使用公開 publisher 將清單發布到 `download-inbox` 目錄：
 
-```csv
-gid,url
-123,https://exhentai.org/g/123/456/
-666,
-,https://exhentai.org/g/789/abc/
+```python
+from h2hdb_downloader import publish_download_requests
+
+publish_download_requests(
+    "download-inbox",
+    [
+        (123, "https://exhentai.org/g/123/456/"),
+        (666, ""),
+        (None, "https://exhentai.org/g/789/abc/"),
+    ],
+)
 ```
 
-每列必須恰好有 `gid`、`url` 兩欄。GID 必須是正整數；只有 GID 時會透過瀏覽器查找，
-只有 URL 時會從網址解析 GID，兩者都有時則必須指向同一個圖庫。
+GID 必須是正整數；只有 GID 時會透過瀏覽器查找，`None` 表示從 URL 解析 GID。
+兩者都有時必須指向同一個圖庫。publisher 驗證所有列，將 `gid,url` CSV 寫入私人
+暫存批次，flush、fsync 並關閉檔案後，才原子發布為
+`download-inbox/batch-<time>-<id>/requests.csv`。回傳值是批次目錄。
+Producer、轉換工具與 consumer 須使用同一個 OS 使用者；批次目錄維持私人權限，
+部署環境請使用 downloader 的 `MEDIA_UID`，不要由另一個帳號或 root 建立批次。
 
-CSV 是加入工作的收件匣。匯入資料庫後，已匯入的列會從 CSV 移除；這不代表下載完成。
-檔案不存在時會自動建立，但所在目錄必須已經存在。
+發布後不得編輯、追加或重新使用批次；新增工作必須再次呼叫 publisher。
+多個 producer 可發布獨立批次，同時發布的批次不保證先後順序。
+匯入資料庫後會移除完整批次，這不代表下載完成。中斷或匯入失敗時保留未完成批次，
+下次重播；資料庫呼叫與檔案移除之間可能重播已匯入列，因此是 at-least-once。
+`.publishing-*` 是尚未發布的私人暫存，不會被匯入；producer 意外退出後，須先確認
+producer 已停止，再從原始清單重新發布或檢查暫存內容，不能直接追加到已發布批次。
 
 ### 2. 執行腳本
 
 將以下內容存為 `download_queue.py`，與 `h2hdb-config.json`、
-`todownload_gids.csv` 放在同一個工作目錄，然後執行 `python download_queue.py`：
+`download-inbox` 放在同一個工作目錄，然後執行 `python download_queue.py`：
 
 ```python
 import asyncio
@@ -106,7 +120,7 @@ async def main() -> None:
         async with Downloader(
             ExHDriver(headless=False),
             facade=facade,
-            csv_path="todownload_gids.csv",
+            csv_inbox="download-inbox",
             wait4client=30 * 60,
             retry2download=4 * 60 * 60,
             download_submissions_per_ingest=100,
@@ -132,13 +146,13 @@ if __name__ == "__main__":
 ### 3. 查看結果
 
 `drain_queue()` 處理本次取得的佇列快照，每批交給 ingest 並等待它完成，最後回傳
-`dict[int, bool]` 後結束。後來才加入的工作留待下次呼叫處理；腳本不會持續監看 CSV。
+`dict[int, bool]` 後結束。後來才加入的工作留待下次呼叫處理；腳本不會持續監看收件匣。
 
 - `True` 表示圖庫已成功提交到 H@H，並非下載完成通知或本機檔案路徑。
 - `False` 表示這次沒有成功提交，可能是略過、無法取得或其他未成功的情況。
 - 檔案是否已送達及完成匯入，請查看 H@H 與 ingest 的處理狀態。
 
-只使用資料庫內已有的待辦工作時，將 `csv_path` 設為 `None` 即可停用 CSV 收件匣。
+只使用資料庫內已有的待辦工作時，將 `csv_inbox` 設為 `None` 即可停用 CSV 收件匣。
 
 ## 相關作品與重新下載
 
@@ -207,8 +221,29 @@ Deep 方法通常在主圖庫成功提交後才展開相關標籤；設定 `skip
 此流程允許重複提交，不保證只提交一次。若收到 HBrowser 的
 `ArchiveDownloadOutcomeUnknownError`，先檢查 H@H 狀態再決定是否重試。
 
-CSV 旁的 `.todownload_gids.csv.claim-*` 隱藏檔代表尚未完成的匯入，下一次會自動重播。
-請保留這些檔案；格式有誤時修正報錯的 CSV 或 claim 檔，再重新執行。
+已發布批次遇到格式錯誤時會整批拒絕，不會先匯入部分列。保留問題批次供檢查，
+停止 consumer 後移出收件匣，以修正後的原始清單重新發布；不要原地修改發布中的檔案。
+
+### 舊 CSV 收件匣的一次性轉換
+
+`csv_path` 與可持續追加的單一 CSV 已移除；改用 `csv_inbox` 目錄與 publisher。
+先停止所有舊 CSV producer 和 consumer，確認它們關閉舊檔案描述元，且尚未啟動新
+consumer。在此 checkout 的候選套件環境執行：
+
+```bash
+.venv/bin/python scripts/migrate-csv-inbox.py \
+  --source /path/to/todownload_gids.csv --inbox /path/to/download-inbox
+.venv/bin/python scripts/migrate-csv-inbox.py \
+  --source /path/to/todownload_gids.csv --inbox /path/to/download-inbox \
+  --writers-stopped --apply
+```
+
+第一個命令只預覽列數；第二個才建立新收件匣。來源 CSV 與同目錄的
+`.todownload_gids.csv.claim-*` 都會驗證，先按舊 claim 的順序、再按現有 CSV 匯入。
+任一檔案格式錯誤則不建立新收件匣；既有目標收件匣會被拒絕，避免重複轉換。
+所有原始 CSV 和 claim 檔均保留，可在確認新佇列內容後自行封存。
+`--writers-stopped` 是操作者確認，不是偵測其他程式是否仍持有檔案的機制。
+此工具不修改資料庫，也無法復原舊版本已從檔案系統刪除的延遲寫入資料。
 
 ## 常見問題
 
@@ -218,7 +253,7 @@ CSV 旁的 `.todownload_gids.csv.claim-*` 隱藏檔代表尚未完成的匯入�
 | `DownloadTurnLostError` | 結束本次操作，檢查是否有競爭中的 worker 或租約更新延遲；未完成工作可留待下次處理。 |
 | 登入或驗證失敗 | 使用 `headless=False` 查看頁面，確認帳號與連線方式，再依 HBrowser 文件排錯。 |
 | H@H 離線或額度不足 | 先恢復客戶端或補足額度；若要自行處理例外，將對應等待參數設為 `0`。 |
-| CSV 解析失敗 | 檢查兩欄格式、正整數 GID、URL／GID 是否一致，以及保留的 claim 檔。 |
+| CSV 解析失敗 | 檢查兩欄格式、正整數 GID、URL／GID 是否一致，以及保留的 batch 檔。 |
 | 資料庫 schema 被拒絕 | 依 h2hdb 文件檢查初始化或離線升級流程，Downloader 不會升級資料庫。 |
 
 瀏覽器診斷與可選日誌設定請見 HBrowser 文件。回報問題時請附套件版本、失敗的操作與

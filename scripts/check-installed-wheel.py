@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -15,14 +16,31 @@ from _shared.h2h_dev_tools.distribution_check import (
 
 
 def main() -> None:
-    from h2hdb_downloader import Downloader, DownloadTurnLostError, TagCascadePolicy
+    from h2hdb_downloader import (
+        Downloader,
+        DownloadTurnLostError,
+        TagCascadePolicy,
+        publish_download_requests,
+    )
 
     check_wheel_origin("h2hdb-downloader", "h2hdb_downloader", local=True)
     check_runtime_requirements(distribution("h2hdb-downloader"), prereleases=True)
     if not all(
-        callable(item) for item in (DownloadTurnLostError, Downloader, TagCascadePolicy)
+        callable(item)
+        for item in (
+            DownloadTurnLostError,
+            Downloader,
+            TagCascadePolicy,
+            publish_download_requests,
+        )
     ):
         raise RuntimeError("Downloader public exports are missing")
+    with tempfile.TemporaryDirectory(prefix="downloader-wheel-inbox-") as directory:
+        batch = publish_download_requests(directory, [(42, "")])
+        if (batch / "requests.csv").read_text(encoding="utf-8") != "gid,url\n42,\n":
+            raise RuntimeError(
+                "Downloader wheel publisher failed to seal its CSV batch"
+            )
     print("Installed downloader wheel runtime requirements and public exports verified")
 
 
