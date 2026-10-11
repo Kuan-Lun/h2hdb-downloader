@@ -5,7 +5,7 @@ set -euo pipefail
 repository_root="$(git rev-parse --show-toplevel && printf '.')"
 repository_root="${repository_root%.}"
 repository_root="${repository_root%$'\n'}"
-cd "$repository_root"
+CDPATH= cd "$repository_root"
 
 scripts/check-fast.sh
 .venv/bin/python scripts/_shared/h2h_dev_tools/git_environment.py \
