@@ -36,7 +36,13 @@ def main() -> int:
             ),
             key=lambda path: (path.stat().st_mtime_ns, path.name),
         )
-        paths = [*claims, source]
+        # The old consumer can exit between renaming the queue into a claim and
+        # recreating the source path. Those claims are still recoverable input.
+        paths = list(claims)
+        if source.exists() or source.is_symlink():
+            paths.append(source)
+        if not paths:
+            raise ValueError("No source CSV or recoverable claims were found.")
         rows: list[tuple[int | None, str]] = []
         for path in paths:
             if path.is_symlink() or not path.is_file():
