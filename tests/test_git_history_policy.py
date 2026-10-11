@@ -76,6 +76,11 @@ def git_fixture(tmp_path: Path, request: pytest.FixtureRequest) -> GitFixture:
     for name in ("detect-primary-branch.sh", "install-git-hooks.sh"):
         shutil.copy2(source / "scripts" / name, root / "scripts" / name)
     shutil.copy2(source / ".githooks/pre-rebase", root / ".githooks/pre-rebase")
+    shutil.copytree(
+        source / "scripts/_shared",
+        root / "scripts/_shared",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     fixture.git("add", ".")
     fixture.commit("initial")
     fixture.git("init", "--bare", "-b", primary, str(tmp_path / "remote.git"))
