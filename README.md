@@ -41,8 +41,8 @@ py -3.14 -m venv .venv
 python -m pip install .
 ```
 
-安裝程式會一併解析依賴；目前宣告的 Core 範圍為 `h2hdb>=0.43.0,<0.46.0`，
-HBrowser 範圍為 `hbrowser>=0.44.0,<0.45.0`，完整內容見
+安裝程式會一併解析依賴；目前宣告的 Core 範圍為 `h2hdb>=0.46.0,<0.47.0`，
+HBrowser 範圍為 `hbrowser>=0.44.3,<0.45.0`，完整內容見
 [pyproject.toml](pyproject.toml)。
 
 在執行腳本的終端機設定瀏覽器帳號。請填入自己的帳密，避免將密碼寫進程式碼或
@@ -91,8 +91,10 @@ GID 必須是正整數；只有 GID 時會透過瀏覽器查找，`None` 表示�
 兩者都有時必須指向同一個圖庫。publisher 驗證所有列，將 `gid,url` CSV 寫入私人
 暫存批次，flush、fsync 並關閉檔案後，才原子發布為
 `download-inbox/batch-<time>-<id>/requests.csv`。回傳值是批次目錄。
-Producer、轉換工具與 consumer 須使用同一個 OS 使用者；批次目錄維持私人權限，
-部署環境請使用 downloader 的 `MEDIA_UID`，不要由另一個帳號或 root 建立批次。
+Producer、轉換工具與 consumer 預設使用同一個 OS 使用者；批次目錄維持私人權限，
+部署環境請使用 downloader 的 `MEDIA_UID`。若以其他帳號建立批次，operator 須先
+明確授予 downloader 讀取與清除批次的權限；runtime 不以 UID 或固定 mode 拒絕
+已具備合法權限的批次。
 
 發布後不得編輯、追加或重新使用批次；新增工作必須再次呼叫 publisher。
 多個 producer 可發布獨立批次，同時發布的批次不保證先後順序。
@@ -240,6 +242,7 @@ consumer。在此 checkout 的候選套件環境執行：
 
 第一個命令只預覽列數；第二個才建立新收件匣。來源 CSV 與同目錄的
 `.todownload_gids.csv.claim-*` 都會驗證，先按舊 claim 的順序、再按現有 CSV 匯入。
+舊 consumer 若在重建 CSV 前中斷，僅剩 claim 時也可轉換；完全沒有來源則會拒絕。
 任一檔案格式錯誤則不建立新收件匣；既有目標收件匣會被拒絕，避免重複轉換。
 所有原始 CSV 和 claim 檔均保留，可在確認新佇列內容後自行封存。
 `--writers-stopped` 是操作者確認，不是偵測其他程式是否仍持有檔案的機制。

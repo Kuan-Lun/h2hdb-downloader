@@ -40,19 +40,18 @@ def test_current_manifest_accepts_the_installed_core_cohort() -> None:
     core = next(
         Requirement(item) for item in dependencies if Requirement(item).name == "h2hdb"
     )
-    assert "0.39.0" not in core.specifier
-    assert "0.40.0" not in core.specifier
-    assert "0.41.0" not in core.specifier
-    assert "0.41.1" not in core.specifier
-    assert "0.41.2" not in core.specifier
-    assert "0.42.2" not in core.specifier
-    assert "0.43.0" in core.specifier
-    assert "0.43.1" in core.specifier
-    assert "0.44.0" in core.specifier
-    assert "0.44.1" in core.specifier
-    assert "0.45.0" in core.specifier
-    assert "0.45.1" in core.specifier
-    assert "0.46.0" not in core.specifier
+    for rejected in ("0.42.2", "0.43.0", "0.44.0", "0.45.0", "0.45.9", "0.47.0"):
+        assert rejected not in core.specifier
+    assert "0.46.0" in core.specifier
+    assert "0.46.1" in core.specifier
+    browser = next(
+        Requirement(item)
+        for item in dependencies
+        if Requirement(item).name == "hbrowser"
+    )
+    assert "0.44.2" not in browser.specifier
+    assert "0.44.3" in browser.specifier
+    assert "0.45.0" not in browser.specifier
     assert version("h2hdb") in core.specifier
     _check()(dependencies)
 
@@ -69,6 +68,7 @@ def test_current_manifest_accepts_the_installed_core_cohort() -> None:
         ("0.43.0", "h2hdb>=0.41.1,<0.43.0"),
         ("0.44.0", "h2hdb>=0.43.0,<0.44.0"),
         ("0.45.0", "h2hdb>=0.43.0,<0.45.0"),
+        ("0.46.0", "h2hdb>=0.43.0,<0.46.0"),
     ],
 )
 def test_smoke_rejects_the_previous_upper_bound_with_new_core(
