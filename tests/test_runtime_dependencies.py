@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-import runpy
+import importlib
+import sys
 import tomllib
 from collections.abc import Callable, Iterable
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import Distribution, version
 from pathlib import Path
-from typing import cast
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import pytest
 from packaging.requirements import Requirement
@@ -17,12 +19,19 @@ _Check = Callable[[Iterable[str]], None]
 
 
 def _check() -> _Check:
-    return cast(
-        _Check,
-        runpy.run_path(str(_REPOSITORY / "scripts/check-installed-wheel.py"))[
-            "check_runtime_requirements"
-        ],
-    )
+    sys.path.insert(0, str(_REPOSITORY / "scripts"))
+    shared = importlib.import_module("_shared.h2h_dev_tools.distribution_check")
+
+    def check(requirements: Iterable[str]) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / "METADATA").write_text(
+                "Metadata-Version: 2.4\nName: candidate\nVersion: 0.1.0\n"
+                + "".join(f"Requires-Dist: {item}\n" for item in requirements)
+            )
+            shared.check_runtime_requirements(Distribution.at(path), prereleases=True)
+
+    return check
 
 
 def test_current_manifest_accepts_the_installed_core_cohort() -> None:
@@ -67,10 +76,14 @@ def test_smoke_rejects_the_previous_upper_bound_with_new_core(
     installed_core: str,
     previous_requirement: str,
 ) -> None:
-    monkeypatch.setattr("importlib.metadata.version", lambda _name: installed_core)
+    _check()  # Load the shared checker before replacing its installed metadata read.
+    monkeypatch.setattr(
+        "_shared.h2h_dev_tools.distribution_check.distribution",
+        lambda _name: SimpleNamespace(version=installed_core),
+    )
     with pytest.raises(RuntimeError, match="does not satisfy") as error:
         _check()((previous_requirement,))
-    assert previous_requirement in str(error.value)
+    assert str(Requirement(previous_requirement)) in str(error.value)
     assert f"h2hdb=={installed_core}" in str(error.value)
 
 
@@ -79,5 +92,5 @@ def test_smoke_rejects_missing_runtime_dependency_and_ignores_inactive_dev_extra
 ):
     missing = "h2hdb-downloader-missing-dependency-probe>=1"
     _check()((f'{missing}; extra == "dev"',))
-    with pytest.raises(PackageNotFoundError):
+    with pytest.raises(RuntimeError, match="package is missing"):
         _check()((missing,))

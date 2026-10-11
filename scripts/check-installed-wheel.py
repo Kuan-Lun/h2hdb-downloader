@@ -3,42 +3,22 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterable
-from importlib.metadata import distribution, version
+from importlib.metadata import distribution
 from pathlib import Path
 
-from packaging.requirements import Requirement
-
-
-def check_runtime_requirements(requirements: Iterable[str]) -> None:
-    """Reject missing or incompatible installed dependencies despite --no-deps."""
-    for declared in requirements:
-        requirement = Requirement(declared)
-        if requirement.marker is not None and not requirement.marker.evaluate(
-            {"extra": ""}
-        ):
-            continue
-        installed = version(requirement.name)
-        if not requirement.specifier.contains(installed, prereleases=True):
-            raise RuntimeError(
-                f"Installed {requirement.name}=={installed} does not satisfy {declared}"
-            )
+# Isolated smoke execution imports only tool sources, never repository runtime src.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shared.h2h_dev_tools.distribution_check import (
+    check_runtime_requirements,
+    check_wheel_origin,
+)
 
 
 def main() -> None:
-    import h2hdb_downloader
     from h2hdb_downloader import Downloader, DownloadTurnLostError, TagCascadePolicy
 
-    prefix = Path(sys.prefix).resolve()
-    package_path = Path(h2hdb_downloader.__file__).resolve()
-    installed = distribution("h2hdb-downloader")
-    if not package_path.is_relative_to(prefix) or not Path(
-        installed.locate_file("")
-    ).resolve().is_relative_to(prefix):
-        raise RuntimeError(
-            "Downloader import and metadata must come from the smoke wheel"
-        )
-    check_runtime_requirements(installed.requires or ())
+    check_wheel_origin("h2hdb-downloader", "h2hdb_downloader", local=True)
+    check_runtime_requirements(distribution("h2hdb-downloader"), prereleases=True)
     if not all(
         callable(item) for item in (DownloadTurnLostError, Downloader, TagCascadePolicy)
     ):
