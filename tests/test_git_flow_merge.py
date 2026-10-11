@@ -135,6 +135,7 @@ def test_failed_merge_gate_aborts_the_primary_worktree_and_retains_task(
     ):
         shutil.copy2(source_root / "scripts" / name, scripts / name)
     shutil.copy2(source_root / "AGENTS.md", primary_worktree / "AGENTS.md")
+    shutil.copy2(source_root / "pyproject.toml", primary_worktree / "pyproject.toml")
     shutil.copytree(
         source_root / "scripts/_shared",
         scripts / "_shared",

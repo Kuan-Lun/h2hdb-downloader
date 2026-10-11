@@ -1,6 +1,8 @@
 import asyncio
 import hashlib
 import os
+import re
+import runpy
 import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -31,6 +33,29 @@ from hbrowser import (
 
 from h2hdb_downloader._queue import GalleryQueue
 from h2hdb_downloader.downloader import Downloader
+
+_SHARED_DIRECTORY = (
+    Path(__file__).resolve().parents[1] / "scripts/_shared/h2h_dev_tools"
+)
+sys.path.insert(0, str(_SHARED_DIRECTORY.parents[1]))
+runpy.run_path(str(_SHARED_DIRECTORY / "source_loader.py"))["load_package"](
+    _SHARED_DIRECTORY, "_shared.h2h_dev_tools"
+)
+
+
+@pytest.fixture(autouse=True)
+def isolated_git_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disposable repositories own their config; keep Git-local authority intact."""
+    for name in tuple(os.environ):
+        if name in {
+            "GIT_CONFIG",
+            "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT",
+        } or re.fullmatch(r"GIT_CONFIG_(?:KEY|VALUE)_\d+", name):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def fake_token(label: str | int | bytes) -> bytes:

@@ -2,7 +2,9 @@
 
 set -euo pipefail
 
-repository_root="$(git rev-parse --show-toplevel)"
+repository_root="$(git rev-parse --show-toplevel && printf '.')"
+repository_root="${repository_root%.}"
+repository_root="${repository_root%$'\n'}"
 cd "$repository_root"
 
 for executable in .venv/bin/ruff .venv/bin/mypy node_modules/.bin/markdownlint-cli2; do
