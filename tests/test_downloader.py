@@ -297,6 +297,47 @@ async def test_deep_download_cascades_into_tags(
     assert fake_driver.search_calls == [SearchRequest(scope_url=tag.href, query="")]
 
 
+@pytest.mark.parametrize(
+    "by_gid,settled_root", [(False, False), (True, False), (False, True)]
+)
+async def test_single_deep_root_submits_overlapping_tags_once(
+    downloader_factory: Callable[..., Downloader],
+    fake_store: FakeDBStore,
+    fake_driver: FakeDriver,
+    by_gid: bool,
+    settled_root: bool,
+) -> None:
+    seed = gallery(1)
+    sibling = gallery(2)
+    fake_driver.lookup_results[1] = GalleryFound(1, seed)
+    if settled_root:
+        fake_store.gids.add(1)
+    for namespace in ("artist", "group"):
+        tag = cast(
+            Tag, SimpleNamespace(href=f"https://exhentai.org/tag/{namespace}:one")
+        )
+        fake_driver.tag_results[namespace] = [tag]
+        fake_driver.search_results[(tag.href, "")] = (
+            (sibling,) if settled_root else (seed, sibling)
+        )
+    downloader = downloader_factory()
+    policy = TagCascadePolicy(filters=("artist", "group"), conditions=())
+
+    if by_gid:
+        result = await downloader.deep_download_by_gid(1, policy, skip_check=True)
+    else:
+        result = await downloader.deep_download_by_gallery(
+            seed, policy, skip_check=True
+        )
+
+    assert result == {1: not settled_root, 2: True}
+    assert gids_of(fake_driver.download_calls) == ([2] if settled_root else [1, 2])
+    assert len(fake_driver.search_calls) == 2
+    assert fake_store.download_requests == {}
+    assert len(fake_store.finished_download_turns) == 1
+    assert fake_store.completed_ingest_generation == 1
+
+
 async def test_download_by_tag_uses_an_explicit_request_for_each_condition(
     downloader_factory: Callable[..., Downloader],
     fake_driver: FakeDriver,

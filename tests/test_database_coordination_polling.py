@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -11,6 +12,7 @@ from h2hdb import (
     VNextDownloadQueueFacade,
 )
 
+from h2hdb_downloader import publish_download_requests
 from h2hdb_downloader.downloader import Downloader, GalleryDriver
 from tests.conftest import fake_token, fake_turn
 from tests.database_support import DatabaseCase
@@ -21,11 +23,7 @@ def database_facade(database_case: DatabaseCase) -> Iterator[VNextDownloadQueueF
     config = database_case.config
     admin = VNextDatabaseAdminFacade(config)
     initialized = admin.initialize()
-    assert (initialized.epoch, initialized.schema_version, initialized.state) == (
-        3,
-        9,
-        "READY",
-    )
+    assert initialized.state == "READY"
     facade = VNextDownloadQueueFacade(config)
     try:
         yield facade
@@ -35,8 +33,8 @@ def database_facade(database_case: DatabaseCase) -> Iterator[VNextDownloadQueueF
             checked = admin.check()
             assert checked.manifest_sha256 == initialized.manifest_sha256
             assert (checked.epoch, checked.schema_version, checked.state) == (
-                3,
-                9,
+                initialized.epoch,
+                initialized.schema_version,
                 "READY",
             )
         finally:
@@ -47,7 +45,7 @@ def make_downloader(facade: VNextDownloadQueueFacade) -> Downloader:
     return Downloader(
         cast(GalleryDriver, object()),
         facade=facade,
-        csv_path=None,
+        csv_inbox=None,
         wait4client=0,
         retry2download=0,
         turn_poll_seconds=0.001,
@@ -85,7 +83,31 @@ def test_queue_wrappers_use_public_core_database_facade(
     assert downloader._queue.handoff_download_turn(turn).download_generation == 1
 
 
-def test_replaced_request_survives_stale_completion_and_handoff_on_schema_nine(
+def test_published_batch_enters_durable_core_requests(
+    database_facade: VNextDownloadQueueFacade, tmp_path: Path
+) -> None:
+    inbox = tmp_path / "download-inbox"
+    batch = publish_download_requests(
+        inbox, [(None, "https://exhentai.org/g/123/abcdef0123/"), (456, "")]
+    )
+    downloader = Downloader(
+        cast(GalleryDriver, object()),
+        database_facade,
+        inbox,
+        wait4client=0,
+        retry2download=0,
+    )
+    assert {request.gid for request in downloader._queue.download_requests()} == {
+        123,
+        456,
+    }
+    request = database_facade.get_download_request(123)
+    assert request is not None
+    assert request.url == "https://exhentai.org/g/123/abcdef0123/"
+    assert not batch.exists()
+
+
+def test_replaced_request_survives_stale_completion_and_handoff(
     database_facade: VNextDownloadQueueFacade,
 ) -> None:
     downloader = make_downloader(database_facade)

@@ -39,12 +39,29 @@
 - 工作樹不乾淨時，從 committed primary 建立獨立 worktree。
 - task branch 可包含多個邏輯 Conventional Commits。避免巨大 commit；小而
   內聚的任務仍可只有一個 commit。
-- 任務完成後執行 `scripts/git-flow-merge.sh`。該腳本依範圍選擇文件或完整 gate、執行
-  `--no-ff` merge、安全移除 task worktree，以及以 `git branch -d`
-  刪除已合併的本機 branch。
+- 任務完成後執行 `scripts/git-flow-merge.sh`。該腳本先準備真正的
+  `--no-ff --no-commit` candidate，依範圍執行 code review 與文件或完整 gate，
+  成功才建立 merge commit、安全移除 task worktree，並以 `git branch -d`
+  刪除已合併的本機 branch。Review 失敗依下述 cleanup／abort 規則處理。
 - primary 在任務期間可以推進；整合只要求 primary 與 task branch 有共同
   ancestor，不要求 task branch 仍直接基於目前 primary tip。
-- merge conflict 或 gate failure 時必須 abort merge 並保留 task branch。
+- merge conflict 或 gate failure 時，確認 owned review／hook process tree 已清空後
+  必須 abort merge 並保留 task branch。若無法證明 owned process cleanup，這是明確
+  例外：不得讓仍存活的 hook 與 abort 競爭，保留 candidate 與 task 待確認及安全處理。
+  已成功建立的 merge commit 不因後續中斷或清理失敗而回滾。
+- Canonical POSIX nested owner 必須在啟動新 session 前登記清理責任；外層先關閉
+  admission，只有內層證明自身 group 與所有 nested obligations 已清空，才能
+  強制終止該 owner 或回報整棵樹清空。Lock 等待共用原 deadline，不以延長 grace
+  取代 ownership 證據。內層非預期死亡或 ledger 不可驗證時保留 candidate、task
+  與 scope，不能把外層 group 清空當作巢狀清理成功。
+- Merge workflow 的 checkout、merge、failure recovery 與 task branch deletion
+  統一由 canonical process owner 管理 Git hooks。包括已合併 task 的 no-op／
+  `--cleanup-only` 都需要 repository-local `.venv`；缺少時先執行
+  `scripts/rebuild-env.sh`。Linked worktree 移除前，必須先確認並改用 primary
+  checkout 的 `.venv` 完成剩餘清理；缺少時保留 task worktree 與 branch。
+  正常操作可由外層中斷；failure recovery 的每次 abort 或 checkout 各有
+  10 秒 hard budget（含 6 秒 teardown reserve），abort 失敗不得繼續 checkout。
+  `--cleanup-only` 仍可安全重試清理，不重跑已完成 merge 的 review 或 gate。
 - merge 後收到的任何 follow-up 都建立新的 task branch。
 - primary 不得 rebase；pull 只允許 fast-forward，同步不得改寫既有 merge
   commits。Task branch 整合仍使用 `--no-ff`，由 `pre-rebase` hook 保護 primary。
@@ -161,11 +178,83 @@
   check，並從 candidate metadata 驗證 `project.readme` 引用存在的普通檔案；
   inline text 不需外部文件。檢查不讀取未 stage 的內容，也不執行 Ruff、mypy、
   pytest、build 或 online review。
+- Repository 提供的 pytest child 統一使用 `scripts/pytest-source.py`，先載入
+  經驗證的 source snapshot，再啟動 pytest、plugins 與 workers；沿用原有
+  selectors、Git environment boundary 與 process ownership。手動需要相同來源
+  保證時使用 `.venv/bin/python scripts/pytest-source.py <pytest arguments>`；
+  普通 `pytest` 僅為手動便利入口，不承諾排除既有 bytecode。
 - dependency audit 可連網，但 hooks 只驗證本機 receipt，不在 commit
   過程連網。
 - GitHub Actions 只呼叫相同 scripts，並保留 trusted publishing、平台特有
   或本機無法可靠重現的檢查。
 - 不使用 Claude、Codex 或其他 provider-specific Stop hooks 重複檢查。
+
+## Code Review Rules
+
+- 每次 task 合併先由 `scripts/git-flow-merge.sh` 準備真正的 two-parent
+  `--no-ff --no-commit` candidate，再依 primary parent 到 staged candidate
+  的完整差異分類。Full profile 在 Git hooks 之外呼叫
+  `scripts/review-code.py run --index`；documentation profile 不啟動 review。
+- 首次 review 必須審查完整 candidate project，建立成功的 full baseline；
+  之後才可 incremental review。增量審查必須證明 primary first-parent history
+  上存在有效 full baseline，且其後每個非文件變更都有有效 review evidence。
+  缺少 baseline 或任何 coverage、舊 v1 receipt、政策或 reviewer dependency
+  closure 變更，均重新執行 full review，不得只審查目前 task diff。
+- v2 receipt 必須綁定 full／incremental scope 與可驗證的 baseline／history
+  coverage；不能以同名檔案、未驗證舊紀錄或單純 ancestor 關係代替完整覆蓋。
+  Passing full candidate 可立即 offline verify；只有其 exact tree 與 ordered
+  parents 真正成為 primary first-parent commit，才可作後續 baseline。
+  Aborted candidate、側分支與舊版差異 receipt 都不構成基準；新 clone 缺少
+  本機 evidence 時重新 full review，offline verify 不會連線補做。
+- Online review 可使用已登入的 Codex 服務，需要 repository-local `.venv`
+  與 PATH 中的 `codex`。使用 read-only sandbox；不得修改檔案、執行
+  merge/gate、啟動服務或自動修正，不要求 GitHub PR、Actions 或 Stop hook。
+- Review 使用一般 Codex CLI session，保留 CLI rollout，讓審查子代理可以
+  找到 parent thread；不得使用 `--ephemeral`，亦不得自動刪除 CLI 紀錄。
+  Read-only sandbox、完整審查覆蓋、approval policy 與 owned cleanup 契約
+  維持不變。
+- Review 的單次 Codex invocation 固定 `notify=[]`，防止非同步完成通知在
+  CLI 退出後留下子程序。保留既有模型、認證、其他工具、plugins、MCP 與安全
+  hooks 設定，不修改全域配置；其他 descendants 仍須符合相同 cleanup 契約。
+- Reviewer 必須完整閱讀本檔；首次審查完整 candidate，包括既存缺陷，
+  incremental 審查完整差異與相關未修改程式碼的互動，依本 repository 的架構、ownership、side-effect 與測試契約評估。
+  只回報具體觸發條件及影響的 P0、P1、P2，附檔案、行號與理由；格式交由 lint。
+  已授權的破壞性變更本身不是缺陷，但版本誤判或遺漏必要轉換仍須回報。
+- 任何 finding、`incomplete`、逾時、非零退出或無效輸出都阻止 merge。
+  上下文或工具不足須回報 `incomplete`，不得聲稱通過。失敗須先確認 owned
+  process cleanup 再 abort；無法證明 cleanup 時依前述例外保留 candidate。
+  修正後重新執行 merge 流程，不得忽略 finding 或手寫 passing receipt。
+- Online review 目前只支援 POSIX，以獨立 process group 清理逾時或中斷的
+  Codex 及一般 descendants；刻意脫離 group 者不在保證內。Windows 仍可
+  offline verify；online review 必須先實作並驗證 Job Object 生命週期。
+  預設 timeout 為 900 秒，`run --timeout-seconds` 接受 1..3600 秒；merge 可用
+  `H2H_CODE_REVIEW_TIMEOUT_SECONDS` 明確傳入同一上限。
+- Merge review stage 先以獨立 owned process group 完成分類，確認清空後，
+  只有 full profile 才要求 local review 入口、取得 candidate lock 並啟動 reviewer；
+  純文件不要求 local review 入口或 Codex。CLI version preflight、reviewer 與
+  Codex 由外部 owner 管理同一 process group，owner 使用真正 staged candidate
+  匯出的完整 review closure，並持有 candidate lock 至清理及 evidence publication
+  完成。Managed reviewer 只寫 pending evidence；owner 證明 owned tree 已清空、
+  重新驗證 exact candidate 與 coverage 後才原子發布，缺少 pending evidence
+  亦須阻止合併，不能以 reviewer exit 0 取代證據。
+- `review-code.py verify` 僅離線驗證，絕不呼叫模型。紀錄位於 Git common
+  metadata 的 `h2h-review`，綁定 exact tree、ordered parents、`AGENTS.md`、
+  local CLI 與 merge review 入口，以及 shared reviewer、merge review shell、
+  process ownership、change-scope 與完整匯出 dependency closure 的 candidate
+  及實際執行 bytes；
+  任一變更須重審，不能沿用舊 full baseline。
+  `--revision` 可審查既有 commit，正式 merge 必須使用 `--index`。
+- 同一 candidate 的每次 `run` 先廢止舊紀錄，失敗不能沿用舊通過結果。
+  同一 candidate 只允許一個 active run；重疊請求必須在啟動 review 前拒絕，
+  不得取代正在執行者；POSIX offline verify 在 review 執行中也須拒絕。
+- Pending merge 的 `pre-commit` 委派 `pre-merge-commit`，避免以手動
+  `git commit` 繞過 gate。Full gate 前後均離線驗證 review evidence，並以
+  `--expected-tree` 綁定開始檢查的 staged tree；Git hooks 不啟動 online review。
+  Documentation profile 保留版本及文件檢查，不能重用為程式驗收。
+- Code review evidence 與完整測試結果是不同證據。AI 未發現問題不代表程式
+  正確性的證明，本機紀錄也不是防竄改簽章。原始輸出、診斷、CLI 版本與 model
+  override 保留於 metadata；未指定 model 時沿用 Codex 設定，不聲稱知道 CLI
+  未回報的解析後模型。
 
 ## 測試與例外
 
@@ -226,8 +315,8 @@
 
 `h2hdb-downloader` 是 injected Python library，發佈與 import 名稱分別為
 `h2hdb-downloader` 與 `h2hdb_downloader`。它沒有 standalone CLI。公開
-exports 是 `Downloader`、`TagCascadePolicy` 與
-`DownloadTurnLostError`。
+exports 是 `Downloader`、`TagCascadePolicy`、`DownloadTurnLostError` 與
+`publish_download_requests`。
 
 ### Core and side-effect boundary
 
@@ -239,6 +328,9 @@ exports 是 `Downloader`、`TagCascadePolicy` 與
 - 只有 `_claim_download_turn()` 與 `_wait_for_gallery_ingest()` 是
   `DownloadIngestUnavailableError` liveness retry boundary。heartbeat、
   handoff、finish、queue mutation、browser work 與其他例外不得套用此 retry。
+- CSV producer 必須使用 `publish_download_requests` 發布完整且已關閉的 immutable
+  batch；consumer 只匯入已發布批次。不得恢復可持續追加的單一 CSV 或以
+  stat／mtime 穩定猜測 writer 已停止；一次性舊 CSV 轉換須明確停止 writers。
 - blank-GID CSV row 由 downloader 使用 `GalleryURLParser` 從 URL 解析成
   normalized positive GID；不得把 URL parsing 推給 core facade。
 
@@ -280,5 +372,5 @@ exports 是 `Downloader`、`TagCascadePolicy` 與
 - queue token、heartbeat、handoff、replay、cancellation、confirmed-missing、
   snapshot cursor 與 at-least-once boundary 變更都必須有 regression tests。
 - 非純文件變更的 `scripts/check-full.sh` 執行完整離線 pytest、sdist/wheel build，
-  以及從 installed wheel 驗證三個公開 exports 與其 active runtime dependency metadata
+  以及從 installed wheel 驗證公開 exports 與其 active runtime dependency metadata
   是否符合實際安裝版本；不得僅依賴 `--no-deps` 安裝後 import 成功。

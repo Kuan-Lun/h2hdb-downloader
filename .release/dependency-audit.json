@@ -1,15 +1,16 @@
 {
-  "checked_at": "2026-09-28T12:05:01+00:00",
-  "manifest_sha256": "3048e1aff7f2b2dec8b4c48e7f0d0c009e955990a78aebe3f77eb85ac82699bd",
+  "checked_at": "2026-10-12T02:47:31+00:00",
+  "manifest_sha256": "4671dc0e794d35f308b1a48ce6b452b7ecb2c28ffd2663c503c16c2ec7014c18",
   "node": [
     {
       "declared": ">=0.23.2",
       "latest": "0.23.3",
       "latest_satisfies": true,
-      "name": "markdownlint-cli2"
+      "name": "markdownlint-cli2",
+      "registry_url": "https://www.npmjs.com/package/markdownlint-cli2"
     }
   ],
-  "project_version": "0.23.2",
+  "project_version": "0.24.0",
   "python": [
     {
       "declared": "hatchling>=1.32.0",
@@ -18,6 +19,8 @@
       "latest_satisfies": true,
       "name": "hatchling",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/hatchling/",
+      "release_notes": "https://hatch.pypa.io/dev/history/hatchling/",
       "url": "https://pypi.org/project/hatchling/"
     },
     {
@@ -27,24 +30,30 @@
       "latest_satisfies": true,
       "name": "h2h-galleryinfo-parser",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/h2h-galleryinfo-parser/",
+      "release_notes": null,
       "url": "https://pypi.org/project/h2h-galleryinfo-parser/"
     },
     {
-      "declared": "h2hdb>=0.43.0,<0.46.0",
+      "declared": "h2hdb>=0.46.0,<0.47.0",
       "group": "runtime",
-      "latest": "0.44.0",
-      "latest_satisfies": true,
+      "latest": "0.45.9",
+      "latest_satisfies": false,
       "name": "h2hdb",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/h2hdb/",
+      "release_notes": null,
       "url": "https://pypi.org/project/h2hdb/"
     },
     {
-      "declared": "hbrowser>=0.44.0,<0.45.0",
+      "declared": "hbrowser>=0.45.0,<0.46.0",
       "group": "runtime",
       "latest": "0.44.2",
-      "latest_satisfies": true,
+      "latest_satisfies": false,
       "name": "hbrowser",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/hbrowser/",
+      "release_notes": null,
       "url": "https://pypi.org/project/hbrowser/"
     },
     {
@@ -54,6 +63,8 @@
       "latest_satisfies": true,
       "name": "build",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/build/",
+      "release_notes": "https://build.pypa.io/en/stable/changelog.html",
       "url": "https://pypi.org/project/build/"
     },
     {
@@ -63,24 +74,30 @@
       "latest_satisfies": true,
       "name": "hatchling",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/hatchling/",
+      "release_notes": "https://hatch.pypa.io/dev/history/hatchling/",
       "url": "https://pypi.org/project/hatchling/"
     },
     {
       "declared": "ruff>=0.16.4",
       "group": "optional:dev",
-      "latest": "0.16.9",
+      "latest": "0.17.0",
       "latest_satisfies": true,
       "name": "ruff",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/ruff/",
+      "release_notes": "https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md",
       "url": "https://pypi.org/project/ruff/"
     },
     {
       "declared": "mypy>=2.3.1",
       "group": "optional:dev",
-      "latest": "2.3.1",
+      "latest": "2.4.0",
       "latest_satisfies": true,
       "name": "mypy",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/mypy/",
+      "release_notes": "https://github.com/python/mypy/blob/master/CHANGELOG.md",
       "url": "https://pypi.org/project/mypy/"
     },
     {
@@ -90,6 +107,8 @@
       "latest_satisfies": true,
       "name": "packaging",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/packaging/",
+      "release_notes": null,
       "url": "https://pypi.org/project/packaging/"
     },
     {
@@ -99,7 +118,20 @@
       "latest_satisfies": true,
       "name": "pytest",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/pytest/",
+      "release_notes": "https://docs.pytest.org/en/stable/changelog.html",
       "url": "https://pypi.org/project/pytest/"
+    },
+    {
+      "declared": "testcontainers>=4.15.0",
+      "group": "optional:dev",
+      "latest": "4.15.0",
+      "latest_satisfies": true,
+      "name": "testcontainers",
+      "python_3_14": true,
+      "registry_url": "https://pypi.org/project/testcontainers/",
+      "release_notes": null,
+      "url": "https://pypi.org/project/testcontainers/"
     },
     {
       "declared": "pytest-asyncio>=1.4.0",
@@ -108,11 +140,13 @@
       "latest_satisfies": true,
       "name": "pytest-asyncio",
       "python_3_14": true,
+      "registry_url": "https://pypi.org/project/pytest-asyncio/",
+      "release_notes": "https://pytest-asyncio.readthedocs.io/en/stable/reference/changelog.html",
       "url": "https://pypi.org/project/pytest-asyncio/"
     }
   ],
   "review": {
-    "note": "Reviewed every direct build, runtime, development and Node dependency, including candidates outside existing bounds. Compared with the preceding 0.23.1 receipt: all non-Core latest candidates and Python 3.14 support are unchanged; prior official release-note reviews remain applicable. Public PyPI JSON discovery returned Core 0.44.0 at this audit time; the user-provided NAS resolver log independently shows an index already selecting 0.45.0. That discovery difference is not evidence that 0.45.0 is unpublished. This task uses an explicit Core 0.45.0 wheel built from reviewed Core commit 0ec9a49, SHA256 255180d5bd152b4744a6f3932f354e110e6b621c86f211854978780089ffc8ba. Core 0.45 changes diagnostic telemetry and internal analysis queries, with schema 9 and public queue facade contracts unchanged; Downloader does not parse the changed telemetry. The supported range preserves tested Core 0.43/0.44 and adds 0.45 while rejecting schema-8 releases and the unreviewed 0.46 lane. 17 focused cases passed against installed Core 0.45, covering actual SQLite public facade queue polling, exact token replacement, stale completion rejection and handoff, plus the new regression rejecting the previous <0.45 bound. A fresh runtime venv normally resolved the actual Core 0.45 and Downloader 0.23.2 wheels with transitive dependencies, without --no-deps; installed-wheel metadata/public export smoke and uv pip check passed. No runtime implementation, public API, config, data format or compatibility shim was changed. Final repository gate and separately recorded all-role Compose candidate integration remain required; this receipt does not claim those checks, a registry-only release cohort, or production deployment. No real external account, browser or production database was accessed.",
+    "note": "Reviewed all direct Python build, runtime and development dependencies and Node markdownlint-cli2 through fresh registry discovery, including candidates beyond bounds. The existing 0.24.0 task compatibility lane now requires hbrowser>=0.45.0,<0.46.0: HBrowser removed six public mapper maintenance exports while moving to the verified Zendriver 0.17.1 flat-session lifecycle. Downloader uses retained public driver APIs and contains no mapper caller; no shim or runtime source change is needed. The upper bound excludes the unverified next HBrowser lane. Core remains >=0.46.0,<0.47.0. A fresh isolated Python 3.14 environment normally resolved explicit Downloader 0.24.0, HBrowser 0.45.0 and Core 0.46.0 candidate wheels with 49 packages; uv pip check, full installed runtime bytes and METADATA/direct_url proofs, installed public-export/publisher smoke, and 75 downloader/dependency/public-boundary regressions pass. The dependency-boundary regression first rejected the old HBrowser range. Full source lint/format/strict mypy and Markdown checks pass without relaxed rules. HBrowser runtime bytes equal its validated 0.44.3 candidate; its compatibility-lane correction and README explicitly disclose public mapper API retirement. Previous exact upstream release-note reviews and successful dependency versions remain applicable when the fresh discovery values are unchanged. This is isolated candidate integration, not index-backed deployment or publication; Core 566f8c remains an explicit historical validation input while subsequent Core work is pending. No live accounts, production, MariaDB replay, full repository review or formal merge gate were executed for this metadata-only follow-up; those are separate evidence.",
     "status": "reviewed"
   },
   "schema": "h2h.dependency-audit.v1"
