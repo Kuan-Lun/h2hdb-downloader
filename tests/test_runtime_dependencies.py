@@ -34,7 +34,7 @@ def _check() -> _Check:
     return check
 
 
-def test_current_manifest_accepts_the_installed_core_cohort() -> None:
+def test_current_manifest_accepts_the_installed_runtime_cohort() -> None:
     manifest = tomllib.loads((_REPOSITORY / "pyproject.toml").read_text())
     dependencies = manifest["project"]["dependencies"]
     core = next(
@@ -49,15 +49,17 @@ def test_current_manifest_accepts_the_installed_core_cohort() -> None:
         for item in dependencies
         if Requirement(item).name == "hbrowser"
     )
-    assert "0.44.2" not in browser.specifier
-    assert "0.44.3" in browser.specifier
-    assert "0.45.0" not in browser.specifier
+    for rejected in ("0.44.2", "0.44.3", "0.44.99", "0.46.0", "0.47.0"):
+        assert rejected not in browser.specifier
+    assert "0.45.0" in browser.specifier
+    assert "0.45.1" in browser.specifier
     assert version("h2hdb") in core.specifier
+    assert version("hbrowser") in browser.specifier
     _check()(dependencies)
 
 
 @pytest.mark.parametrize(
-    ("installed_core", "previous_requirement"),
+    ("installed_version", "previous_requirement"),
     [
         ("0.36.0", "h2hdb>=0.35.0,<0.36.0"),
         ("0.37.0", "h2hdb>=0.36.0,<0.37.0"),
@@ -69,22 +71,24 @@ def test_current_manifest_accepts_the_installed_core_cohort() -> None:
         ("0.44.0", "h2hdb>=0.43.0,<0.44.0"),
         ("0.45.0", "h2hdb>=0.43.0,<0.45.0"),
         ("0.46.0", "h2hdb>=0.43.0,<0.46.0"),
+        ("0.45.0", "hbrowser>=0.44.3,<0.45.0"),
     ],
 )
-def test_smoke_rejects_the_previous_upper_bound_with_new_core(
+def test_smoke_rejects_the_previous_upper_bound_with_new_runtime(
     monkeypatch: pytest.MonkeyPatch,
-    installed_core: str,
+    installed_version: str,
     previous_requirement: str,
 ) -> None:
     _check()  # Load the shared checker before replacing its installed metadata read.
     monkeypatch.setattr(
         "_shared.h2h_dev_tools.distribution_check.distribution",
-        lambda _name: SimpleNamespace(version=installed_core),
+        lambda _name: SimpleNamespace(version=installed_version),
     )
     with pytest.raises(RuntimeError, match="does not satisfy") as error:
         _check()((previous_requirement,))
     assert str(Requirement(previous_requirement)) in str(error.value)
-    assert f"h2hdb=={installed_core}" in str(error.value)
+    requirement = Requirement(previous_requirement)
+    assert f"{requirement.name}=={installed_version}" in str(error.value)
 
 
 def test_smoke_rejects_missing_runtime_dependency_and_ignores_inactive_dev_extra() -> (
