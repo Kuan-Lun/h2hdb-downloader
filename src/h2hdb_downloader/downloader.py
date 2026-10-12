@@ -90,7 +90,7 @@ class _RootDownloadResult:
 
 @dataclass(slots=True)
 class _DownloadBatchContext:
-    """Submissions remembered across every turn in one public batch drain."""
+    """Submissions shared by a coordinated root or every turn in a batch drain."""
 
     submitted_gids: set[int] = field(default_factory=set)
 
@@ -480,6 +480,7 @@ class Downloader:
         policy: TagCascadePolicy,
         skip_check: bool,
     ) -> _RootDownloadResult:
+        batch_context = _DownloadBatchContext()
         if not self._queue.should_attempt(gallery.gid):
             self._queue.note_skip()
             if not skip_check:
@@ -494,7 +495,9 @@ class Downloader:
             request = self._queue.request_download(gallery.gid, gallery.url)
             downloads = _merge_results(
                 {gallery.gid: False},
-                await self._download_related_galleries(gallery, policy),
+                await self._download_related_galleries(
+                    gallery, policy, batch_context=batch_context
+                ),
             )
             return _RootDownloadResult(
                 downloads,
@@ -507,6 +510,7 @@ class Downloader:
             policy,
             skip_check,
             request=request,
+            batch_context=batch_context,
         )
 
     async def _deep_download_by_gallery(
@@ -594,6 +598,7 @@ class Downloader:
             policy=policy,
             skip_check=skip_check,
             request=request,
+            batch_context=_DownloadBatchContext(),
         )
 
     def pending_redownload_gids(self) -> list[int]:
@@ -836,10 +841,12 @@ class Downloader:
                 (operation_task, heartbeat_task),
                 return_when=asyncio.FIRST_COMPLETED,
             )
-            if operation_task in done:
-                return await operation_task
-            await heartbeat_task
-            raise AssertionError("download-turn heartbeat stopped unexpectedly")
+            # A simultaneous operation result cannot hide renewal failure or
+            # authorize normal root completion after the heartbeat stopped.
+            if heartbeat_task in done:
+                await heartbeat_task
+                raise AssertionError("download-turn heartbeat stopped unexpectedly")
+            return await operation_task
         except BaseException as error:
             primary_error = error
             raise
