@@ -65,6 +65,44 @@ async def test_download_request_exists_before_network_and_completes_on_success(
     assert fake_store.pending_download_gids == [1]
 
 
+@pytest.mark.parametrize(
+    "outcomes,settle_after_first",
+    [
+        ((True, False), False),
+        ((True, True), False),
+        ((False, True), False),
+        ((False, False), False),
+        ((True, False), True),
+    ],
+)
+async def test_duplicate_gallery_results_preserve_any_success(
+    downloader_factory: Callable[..., Downloader],
+    fake_store: FakeDBStore,
+    fake_driver: FakeDriver,
+    outcomes: tuple[bool, bool],
+    settle_after_first: bool,
+) -> None:
+    attempts = iter(outcomes)
+
+    async def download(target: GalleryURLParser) -> bool:
+        if settle_after_first:
+            fake_store.gids.add(target.gid)
+        return next(attempts)
+
+    fake_driver.download_result = download
+    downloader = downloader_factory()
+    downloader._queue.wocount_max = 1000
+    result = await downloader.download_by_gallery(gallery(gid) for gid in (1, 1))
+
+    assert result == {1: any(outcomes)}
+    assert gids_of(fake_driver.download_calls) == (
+        [1] if settle_after_first else [1, 1]
+    )
+    assert (1 in fake_store.download_requests) == (
+        not outcomes[-1] and not settle_after_first
+    )
+
+
 async def test_download_false_keeps_durable_request(
     downloader_factory: Callable[..., Downloader],
     fake_store: FakeDBStore,
@@ -317,9 +355,7 @@ async def test_single_deep_root_submits_overlapping_tags_once(
             Tag, SimpleNamespace(href=f"https://exhentai.org/tag/{namespace}:one")
         )
         fake_driver.tag_results[namespace] = [tag]
-        fake_driver.search_results[(tag.href, "")] = (
-            (sibling,) if settled_root else (seed, sibling)
-        )
+        fake_driver.search_results[(tag.href, "")] = (seed, sibling)
     downloader = downloader_factory()
     policy = TagCascadePolicy(filters=("artist", "group"), conditions=())
 
@@ -336,6 +372,42 @@ async def test_single_deep_root_submits_overlapping_tags_once(
     assert fake_store.download_requests == {}
     assert len(fake_store.finished_download_turns) == 1
     assert fake_store.completed_ingest_generation == 1
+
+
+@pytest.mark.parametrize("cancelled", [False, True])
+async def test_skipped_root_overlap_preserves_durable_request_on_interruption(
+    downloader_factory: Callable[..., Downloader],
+    fake_store: FakeDBStore,
+    fake_driver: FakeDriver,
+    cancelled: bool,
+) -> None:
+    seed = gallery(1)
+    sibling = gallery(2)
+    fake_store.gids.add(seed.gid)
+    tag = cast(Tag, SimpleNamespace(href="https://exhentai.org/tag/artist:one"))
+    fake_driver.tag_results["artist"] = [tag]
+    fake_driver.search_results[(tag.href, "")] = (seed, sibling)
+    retained = []
+
+    async def interrupt_sibling(target: GalleryURLParser) -> bool:
+        assert target.gid == sibling.gid
+        retained.append(fake_store.download_requests[seed.gid])
+        if cancelled:
+            raise asyncio.CancelledError
+        raise InsufficientFundsException("interrupted cascade")
+
+    fake_driver.download_result = interrupt_sibling
+    downloader = downloader_factory()
+    error = asyncio.CancelledError if cancelled else InsufficientFundsException
+    with pytest.raises(error):
+        await downloader.deep_download_by_gallery(
+            seed, TagCascadePolicy(filters=("artist",), conditions=()), skip_check=True
+        )
+
+    assert gids_of(fake_driver.download_calls) == [sibling.gid]
+    assert fake_store.download_requests[seed.gid] == retained[0]
+    assert fake_store.finished_download_turns == []
+    assert len(fake_store.gallery_ingest_requests) == 1
 
 
 async def test_download_by_tag_uses_an_explicit_request_for_each_condition(

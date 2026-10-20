@@ -90,9 +90,10 @@ class _RootDownloadResult:
 
 @dataclass(slots=True)
 class _DownloadBatchContext:
-    """Submissions shared by a coordinated root or every turn in a batch drain."""
+    """Submission accounting and skip decisions for one coordinated traversal."""
 
     submitted_gids: set[int] = field(default_factory=set)
+    skipped_gids: set[int] = field(default_factory=set)
 
     def was_submitted(self, gid: int) -> bool:
         return gid in self.submitted_gids
@@ -249,11 +250,12 @@ class Downloader:
             }
         gb = dict[int, bool]()
         for gallery in target:
-            gb[gallery.gid] = await self._download_one(
+            downloaded = await self._download_one(
                 gallery,
                 batch_context=batch_context,
                 preserve_existing_request=preserve_existing_request,
             )
+            gb[gallery.gid] = gb.get(gallery.gid, False) or downloaded
         return gb
 
     async def _download_one(
@@ -271,7 +273,10 @@ class Downloader:
             else:
                 raise error
 
-        if batch_context is not None and batch_context.was_submitted(gallery.gid):
+        if batch_context is not None and (
+            batch_context.was_submitted(gallery.gid)
+            or gallery.gid in batch_context.skipped_gids
+        ):
             return False
 
         should_complete_request = complete_on_success
@@ -493,6 +498,9 @@ class Downloader:
             # still a durable root job: interruption must leave something
             # drain_queue() can resume.
             request = self._queue.request_download(gallery.gid, gallery.url)
+            # Durability for traversal must not override this root's settled
+            # decision when a related-tag search returns the same gallery.
+            batch_context.skipped_gids.add(gallery.gid)
             downloads = _merge_results(
                 {gallery.gid: False},
                 await self._download_related_galleries(
