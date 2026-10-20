@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-12T02:47:31+00:00",
+  "checked_at": "2026-10-20T14:49:28+00:00",
   "manifest_sha256": "4671dc0e794d35f308b1a48ce6b452b7ecb2c28ffd2663c503c16c2ec7014c18",
   "node": [
     {
@@ -10,7 +10,7 @@
       "registry_url": "https://www.npmjs.com/package/markdownlint-cli2"
     }
   ],
-  "project_version": "0.24.0",
+  "project_version": "0.24.1",
   "python": [
     {
       "declared": "hatchling>=1.32.0",
@@ -81,7 +81,7 @@
     {
       "declared": "ruff>=0.16.4",
       "group": "optional:dev",
-      "latest": "0.17.0",
+      "latest": "0.17.1",
       "latest_satisfies": true,
       "name": "ruff",
       "python_3_14": true,
@@ -146,7 +146,7 @@
     }
   ],
   "review": {
-    "note": "Reviewed all direct Python build, runtime and development dependencies and Node markdownlint-cli2 through fresh registry discovery, including candidates beyond bounds. The existing 0.24.0 task compatibility lane now requires hbrowser>=0.45.0,<0.46.0: HBrowser removed six public mapper maintenance exports while moving to the verified Zendriver 0.17.1 flat-session lifecycle. Downloader uses retained public driver APIs and contains no mapper caller; no shim or runtime source change is needed. The upper bound excludes the unverified next HBrowser lane. Core remains >=0.46.0,<0.47.0. A fresh isolated Python 3.14 environment normally resolved explicit Downloader 0.24.0, HBrowser 0.45.0 and Core 0.46.0 candidate wheels with 49 packages; uv pip check, full installed runtime bytes and METADATA/direct_url proofs, installed public-export/publisher smoke, and 75 downloader/dependency/public-boundary regressions pass. The dependency-boundary regression first rejected the old HBrowser range. Full source lint/format/strict mypy and Markdown checks pass without relaxed rules. HBrowser runtime bytes equal its validated 0.44.3 candidate; its compatibility-lane correction and README explicitly disclose public mapper API retirement. Previous exact upstream release-note reviews and successful dependency versions remain applicable when the fresh discovery values are unchanged. This is isolated candidate integration, not index-backed deployment or publication; Core 566f8c remains an explicit historical validation input while subsequent Core work is pending. No live accounts, production, MariaDB replay, full repository review or formal merge gate were executed for this metadata-only follow-up; those are separate evidence.",
+    "note": "Reviewed the complete build/runtime/development/Node registry inventory and Python 3.14 support. Ruff 0.17.1 is the only registry change since the previous receipt: reviewed https://github.com/astral-sh/ruff/releases/tag/0.17.1 (dedent, stub/performance rules and mutable-container fixes); repository Ruff lint/format, strict mypy and Markdown checks passed with the freshly resolved tools. Other latest direct dependency versions are unchanged. Normal dependency resolution and 71 canonical downloader regression tests passed. Published h2hdb 0.45.9 and hbrowser 0.44.2 do not satisfy the intentionally retained candidate compatibility lanes; validation used Core 0.46.0 from clean source 7e720fe6b9f3e0be5ef330eb4f3a796cb8982094 and hbrowser 0.45.0 from clean source 63d191b65714fce62b3a7398007b06385973dd42, with source commits unchanged across rebuild. This receipt does not establish index-backed deployment, final cross-package acceptance or native Windows validation; the exact-candidate full gate runs separately.",
     "status": "reviewed"
   },
   "schema": "h2h.dependency-audit.v1"
