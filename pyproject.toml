@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "h2hdb-downloader"
-version = "0.24.1"
+version = "0.25.0"
 description = "Download gallery and insert into h2hdb"
 readme = "README.md"
 authors = [{ name = "Kuan-Lun Wang" }]
@@ -13,9 +13,10 @@ license-files = ["LICENSE"]
 requires-python = ">=3.14"
 dependencies = [
     "h2h-galleryinfo-parser>=0.5.3,<0.6",
-    # Core owns schema 10 and durable handoff recovery; consumers use public facades.
-    "h2hdb>=0.46.0,<0.47.0",
-    "hbrowser>=0.45.0,<0.46.0",
+    # Core owns schema 9 and single-consumption download handoffs.
+    "h2hdb>=0.45.9,<0.46.0",
+    # Settled browser cleanup can retry an interrupted close from 0.46.1.
+    "hbrowser>=0.46.1,<0.47.0",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -27,6 +28,8 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = [
+    # Static analysis also checks the Windows fixture launcher on POSIX.
+    "distlib>=0.4.4",
     "build>=1.5.0",
     "hatchling>=1.32.0",
     "ruff>=0.16.4",
@@ -101,4 +104,4 @@ module = ["testcontainers.*"]
 ignore_missing_imports = true
 
 [tool.h2h-dev-tools]
-components = ["code-review", "offline-wheel", "distribution-check", "change-scope", "dependencies", "dependency-audit", "documentation", "environment", "git-environment", "git-flow", "hooks", "primary-branch", "pytest", "publish-version", "version-policy"]
+components = ["code-review", "offline-wheel", "distribution-check", "change-scope", "dependencies", "dependency-audit", "documentation", "environment", "git-environment", "git-flow", "hooks", "primary-branch", "pytest", "publish-version", "version-policy", "test-support", "review-test-support"]

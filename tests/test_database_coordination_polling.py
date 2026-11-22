@@ -23,7 +23,11 @@ def database_facade(database_case: DatabaseCase) -> Iterator[VNextDownloadQueueF
     config = database_case.config
     admin = VNextDatabaseAdminFacade(config)
     initialized = admin.initialize()
-    assert initialized.state == "READY"
+    assert (initialized.epoch, initialized.schema_version, initialized.state) == (
+        3,
+        9,
+        "READY",
+    )
     facade = VNextDownloadQueueFacade(config)
     try:
         yield facade
