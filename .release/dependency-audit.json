@@ -1,21 +1,21 @@
 {
-  "checked_at": "2026-10-20T14:49:28+00:00",
-  "manifest_sha256": "4671dc0e794d35f308b1a48ce6b452b7ecb2c28ffd2663c503c16c2ec7014c18",
+  "checked_at": "2026-11-22T16:09:51+00:00",
+  "manifest_sha256": "23d72b38b74257cf904fe5adc7117e57832f2276c35a7328efba3804b1bc916e",
   "node": [
     {
       "declared": ">=0.23.2",
-      "latest": "0.23.3",
+      "latest": "0.24.2",
       "latest_satisfies": true,
       "name": "markdownlint-cli2",
       "registry_url": "https://www.npmjs.com/package/markdownlint-cli2"
     }
   ],
-  "project_version": "0.24.1",
+  "project_version": "0.25.0",
   "python": [
     {
       "declared": "hatchling>=1.32.0",
       "group": "build",
-      "latest": "1.32.4",
+      "latest": "1.33.0",
       "latest_satisfies": true,
       "name": "hatchling",
       "python_3_14": true,
@@ -35,10 +35,10 @@
       "url": "https://pypi.org/project/h2h-galleryinfo-parser/"
     },
     {
-      "declared": "h2hdb>=0.46.0,<0.47.0",
+      "declared": "h2hdb>=0.45.9,<0.46.0",
       "group": "runtime",
       "latest": "0.45.9",
-      "latest_satisfies": false,
+      "latest_satisfies": true,
       "name": "h2hdb",
       "python_3_14": true,
       "registry_url": "https://pypi.org/project/h2hdb/",
@@ -46,15 +46,26 @@
       "url": "https://pypi.org/project/h2hdb/"
     },
     {
-      "declared": "hbrowser>=0.45.0,<0.46.0",
+      "declared": "hbrowser>=0.46.1,<0.47.0",
       "group": "runtime",
-      "latest": "0.44.2",
-      "latest_satisfies": false,
+      "latest": "0.46.1",
+      "latest_satisfies": true,
       "name": "hbrowser",
       "python_3_14": true,
       "registry_url": "https://pypi.org/project/hbrowser/",
       "release_notes": null,
       "url": "https://pypi.org/project/hbrowser/"
+    },
+    {
+      "declared": "distlib>=0.4.4",
+      "group": "optional:dev",
+      "latest": "0.4.4",
+      "latest_satisfies": true,
+      "name": "distlib",
+      "python_3_14": true,
+      "registry_url": "https://pypi.org/project/distlib/",
+      "release_notes": null,
+      "url": "https://pypi.org/project/distlib/"
     },
     {
       "declared": "build>=1.5.0",
@@ -70,7 +81,7 @@
     {
       "declared": "hatchling>=1.32.0",
       "group": "optional:dev",
-      "latest": "1.32.4",
+      "latest": "1.33.0",
       "latest_satisfies": true,
       "name": "hatchling",
       "python_3_14": true,
@@ -81,7 +92,7 @@
     {
       "declared": "ruff>=0.16.4",
       "group": "optional:dev",
-      "latest": "0.17.1",
+      "latest": "0.17.6",
       "latest_satisfies": true,
       "name": "ruff",
       "python_3_14": true,
@@ -92,7 +103,7 @@
     {
       "declared": "mypy>=2.3.1",
       "group": "optional:dev",
-      "latest": "2.4.0",
+      "latest": "2.4.1",
       "latest_satisfies": true,
       "name": "mypy",
       "python_3_14": true,
@@ -114,7 +125,7 @@
     {
       "declared": "pytest>=9.1.1",
       "group": "optional:dev",
-      "latest": "9.1.1",
+      "latest": "9.2.0",
       "latest_satisfies": true,
       "name": "pytest",
       "python_3_14": true,
@@ -136,7 +147,7 @@
     {
       "declared": "pytest-asyncio>=1.4.0",
       "group": "optional:dev",
-      "latest": "1.4.0",
+      "latest": "1.5.0",
       "latest_satisfies": true,
       "name": "pytest-asyncio",
       "python_3_14": true,
@@ -146,7 +157,7 @@
     }
   ],
   "review": {
-    "note": "Reviewed the complete build/runtime/development/Node registry inventory and Python 3.14 support. Ruff 0.17.1 is the only registry change since the previous receipt: reviewed https://github.com/astral-sh/ruff/releases/tag/0.17.1 (dedent, stub/performance rules and mutable-container fixes); repository Ruff lint/format, strict mypy and Markdown checks passed with the freshly resolved tools. Other latest direct dependency versions are unchanged. Normal dependency resolution and 71 canonical downloader regression tests passed. Published h2hdb 0.45.9 and hbrowser 0.44.2 do not satisfy the intentionally retained candidate compatibility lanes; validation used Core 0.46.0 from clean source 7e720fe6b9f3e0be5ef330eb4f3a796cb8982094 and hbrowser 0.45.0 from clean source 63d191b65714fce62b3a7398007b06385973dd42, with source commits unchanged across rebuild. This receipt does not establish index-backed deployment, final cross-package acceptance or native Windows validation; the exact-candidate full gate runs separately.",
+    "note": "CPython 3.14.8 resolves the published runtime cohort h2hdb 0.45.9, hbrowser 0.46.1 and parser 0.5.3 and the complete developer group. Core 0.46 introduces schema 10 and uses different handoff and queue cursor contracts. HBrowser settled cleanup retry is required starting in 0.46.1; retain the reviewed 0.46 lane. Retain parser 0.5 lane for the gallery URL parser contract. Direct dependency audit checks unrestricted registry candidates separately.",
     "status": "reviewed"
   },
   "schema": "h2h.dependency-audit.v1"
