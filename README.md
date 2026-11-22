@@ -41,12 +41,12 @@ py -3.14 -m venv .venv
 python -m pip install .
 ```
 
-安裝程式會一併解析依賴；目前宣告的 Core 範圍為 `h2hdb>=0.46.0,<0.47.0`，
-HBrowser 範圍為 `hbrowser>=0.45.0,<0.46.0`，完整內容見
+安裝程式會一併解析依賴；目前宣告的 Core schema 9 範圍為 `h2hdb>=0.45.9,<0.46.0`，
+HBrowser 範圍為 `hbrowser>=0.46.1,<0.47.0`，完整內容見
 [pyproject.toml](pyproject.toml)。
 
-HBrowser 0.45 移除舊 Zendriver mapper 維護 API；Downloader 使用公開 driver
-介面，不呼叫這些 API。請將 HBrowser 與 Downloader 作為上述依賴組合更新。
+Core 必須使用 schema 9。已使用 schema 10 的資料庫須由 Core 管理版本與資料，
+Downloader 不會轉換資料庫。請將 HBrowser 與 Downloader 作為上述依賴組合更新。
 
 在執行腳本的終端機設定瀏覽器帳號。請填入自己的帳密，避免將密碼寫進程式碼或
 提交到版本庫。
