@@ -60,6 +60,9 @@ def test_pytest_entries_do_not_inherit_candidate_git_authority(
         + json.dumps(components)
         + '\n[tool.pytest.ini_options]\nmarkers = ["deep: fixture selection"]\n'
     )
+    runtime = repository / "src/h2hdb_downloader"
+    runtime.mkdir(parents=True)
+    (runtime / "__init__.py").write_text("")
     (repository / "conftest.py").write_text(_CHILD_SESSION)
     (repository / "test_probe.py").write_text(
         "import pytest\n"

@@ -12,4 +12,9 @@ runpy.run_path(str(shared / "source_loader.py"))["load_package"](
 from _shared.h2h_dev_tools.pytest_source import main  # noqa: E402 - verify snapshot source before importing it.
 
 if __name__ == "__main__":
-    main()
+    main(
+        runtime_sources={
+            "h2hdb_downloader": Path(__file__).resolve().parents[1]
+            / "src/h2hdb_downloader"
+        }
+    )
