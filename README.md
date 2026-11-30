@@ -6,8 +6,7 @@ H2HDB Downloader 讓你的 Python 程式將 E-Hentai／ExHentai 圖庫提交到 
 
 這是供程式呼叫的函式庫，沒有獨立 CLI 或常駐服務。你的腳本負責決定執行時機；
 [HBrowser](https://github.com/Kuan-Lun/hbrowser#readme) 負責登入與瀏覽器操作，
-[h2hdb-ingest](https://github.com/Kuan-Lun/h2hdb-ingest#readme)
-負責處理 H@H 收到的檔案。
+H2HDB 的掃描器負責將 H@H 已寫完的圖庫匯入資料庫並發布 CBZ。
 
 ## 使用前準備
 
@@ -15,11 +14,17 @@ H2HDB Downloader 讓你的 Python 程式將 E-Hentai／ExHentai 圖庫提交到 
 - 可登入目標網站的 E-Hentai 帳號、在線的 H@H 客戶端，以及網站要求的下載額度或費用。
   使用 ExHentai 時，帳號也必須具有該站存取權。
 - 已初始化、schema 相容的 h2hdb 資料庫與其 `h2hdb-config.json`。
-- 使用同一個資料庫、持續執行的 ingest 程序，讓下載批次可以交接並繼續處理。
+- 使用同一個資料庫的掃描器，由它完成每批下載的 ingest 交接。
 
 請先依 [h2hdb 的使用說明](https://github.com/Kuan-Lun/h2hdb#readme)
 準備資料庫與設定檔。Downloader 不會替你建立或升級資料庫；舊資料庫被拒絕時，
 先依 Core 文件確認適用的離線升級方式。
+
+使用 Core 0.45.10 的掃描器時，在 Linux 或 macOS 掃描主機安裝 `h2hdb[scan]`，
+執行 `python -m h2hdb scan --config scan.json` 並讓它持續運行，再啟動 downloader。
+掃描設定需指向 H@H 實際寫入的
+下載目錄，資料庫則與 downloader 共用。收到下載提交回應之後，H@H
+可能仍在傳送檔案；以掃描器發布的書目和 CBZ 確認作品已可閱讀。
 
 ## 安裝與帳號設定
 
